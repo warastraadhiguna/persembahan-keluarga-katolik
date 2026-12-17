@@ -47,6 +47,22 @@ class User extends Authenticatable
         return $this->role === Role::Admin;
     }
 
+    public function isDeveloper(): bool
+    {
+        return $this->role === Role::Developer;
+    }
+
+    public function canApproveTransactions(): bool
+    {
+        return $this->role?->canApproveTransactions() ?? false;
+    }
+
+    /** Pengguna yang tampil & dapat dikelola di halaman Pengguna (tanpa akun developer). */
+    public function scopeManageable($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('role')->orWhere('role', '!=', Role::Developer->value));
+    }
+
     public function canAccessMenu(string $menu): bool
     {
         return $this->role?->canAccess($menu) ?? false;

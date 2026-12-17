@@ -258,6 +258,9 @@ class PaymentService
             if ($p->batal_status !== 'pending') {
                 throw new TabitaException('Pengajuan pembatalan tidak ditemukan atau sudah diproses.');
             }
+            if (! $reviewer->canApproveTransactions()) {
+                throw new TabitaException('Akun developer tidak dapat menyetujui pembatalan transaksi.');
+            }
             if ((int) $p->batal_diajukan_oleh === (int) $reviewer->id) {
                 throw new TabitaException('Pengajuan pembatalan tidak boleh disetujui oleh pengaju yang sama.');
             }
@@ -285,6 +288,9 @@ class PaymentService
     {
         if ($payment->batal_status !== 'pending') {
             throw new TabitaException('Pengajuan pembatalan tidak ditemukan atau sudah diproses.');
+        }
+        if (! $reviewer->canApproveTransactions()) {
+            throw new TabitaException('Akun developer tidak dapat meninjau pembatalan transaksi.');
         }
         if ((int) $payment->batal_diajukan_oleh === (int) $reviewer->id) {
             throw new TabitaException('Pengajuan pembatalan tidak boleh ditinjau oleh pengaju yang sama.');

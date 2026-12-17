@@ -191,6 +191,9 @@ class ClaimService
             if ($c->status !== 'diajukan') {
                 throw new TabitaException('Klaim ini sudah diproses.');
             }
+            if (! $reviewer->canApproveTransactions()) {
+                throw new TabitaException('Akun developer tidak dapat menyetujui klaim.');
+            }
             if ((int) $c->diajukan_oleh === (int) $reviewer->id) {
                 throw new TabitaException('Klaim tidak boleh disetujui oleh pengaju yang sama.');
             }
@@ -232,6 +235,9 @@ class ClaimService
     {
         if ($claim->status !== 'diajukan') {
             throw new TabitaException('Klaim ini sudah diproses.');
+        }
+        if (! $reviewer->canApproveTransactions()) {
+            throw new TabitaException('Akun developer tidak dapat meninjau klaim.');
         }
         if ((int) $claim->diajukan_oleh === (int) $reviewer->id) {
             throw new TabitaException('Klaim tidak boleh ditinjau oleh pengaju yang sama.');

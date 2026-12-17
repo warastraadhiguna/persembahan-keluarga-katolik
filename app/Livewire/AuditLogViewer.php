@@ -44,7 +44,7 @@ class AuditLogViewer extends Component
     public function logs()
     {
         return AuditLog::query()
-            ->with('user:id,name')
+            ->with('user:id,name,role')
             ->when($this->filterUserId, fn ($q) => $q->where('user_id', $this->filterUserId))
             ->when($this->filterAction, fn ($q) => $q->where('action', $this->filterAction))
             ->when($this->filterDateFrom, fn ($q) => $q->whereDate('created_at', '>=', $this->filterDateFrom))
@@ -56,7 +56,7 @@ class AuditLogViewer extends Component
     #[Computed]
     public function userOptions(): Collection
     {
-        return User::orderBy('name')->get(['id', 'name']);
+        return User::orderBy('name')->get(['id', 'name', 'role']);
     }
 
     public function toggleDetail(int $id): void

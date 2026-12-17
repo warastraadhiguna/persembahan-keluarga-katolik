@@ -7,7 +7,7 @@
                 <select wire:model.live="filterUserId" class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500">
                     <option value="">Semua User</option>
                     @foreach ($this->userOptions as $u)
-                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                        <option value="{{ $u->id }}">{{ $u->name }}{{ $u->isDeveloper() ? ' (Developer)' : '' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -55,7 +55,10 @@
                 @forelse ($this->logs as $log)
                     <tr>
                         <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
-                        <td class="px-4 py-3 font-medium text-gray-800 whitespace-nowrap">{{ $log->user?->name ?: 'Sistem' }}</td>
+                        <td class="px-4 py-3 font-medium text-gray-800 whitespace-nowrap">{{ $log->user?->name ?: 'Sistem' }}
+                            @if ($log->user?->isDeveloper())
+                                <span class="ml-1 inline-flex items-center rounded-full bg-gray-800 px-2 py-0.5 text-xs font-semibold text-white">Developer</span>
+                            @endif</td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700">
                                 {{ $log->actionLabel() }}

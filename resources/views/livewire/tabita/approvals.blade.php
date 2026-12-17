@@ -2,6 +2,10 @@
 <div class="space-y-4">
     @include('livewire.tabita.partials.flash')
 
+    @if (auth()->user()->isDeveloper())
+        <div class="rounded-lg bg-gray-800 px-4 py-3 text-sm text-white">Anda masuk sebagai Developer: halaman ini hanya dapat dilihat, persetujuan dan penolakan tidak dapat dilakukan.</div>
+    @endif
+
     <div class="rounded-lg bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-800">
         Pengajuan tidak dapat disetujui oleh orang yang mengajukannya (pemisahan fungsi input dan persetujuan).
     </div>

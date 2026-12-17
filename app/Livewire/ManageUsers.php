@@ -37,7 +37,7 @@ class ManageUsers extends Component
         return [
             'name'      => ['required', 'string', 'max:100'],
             'email'     => ['required', 'email', Rule::unique('users', 'email')->ignore($this->editingId)],
-            'role'      => ['required', Rule::enum(Role::class)],
+            'role'      => ['required', Rule::in(array_map(fn ($r) => $r->value, Role::assignable()))],
             'is_active' => ['boolean'],
         ];
     }
@@ -62,7 +62,7 @@ class ManageUsers extends Component
     #[Computed]
     public function users()
     {
-        return User::query()
+        return User::query()->manageable()
             ->when($this->search, fn($q) =>
                 $q->where(fn($q2) =>
                     $q2->where('name', 'like', "%{$this->search}%")
@@ -85,7 +85,7 @@ class ManageUsers extends Component
 
     public function openEdit(int $id): void
     {
-        $user = User::findOrFail($id);
+        $user = User::manageable()->findOrFail($id);
         $this->editingId = $id;
         $this->name      = $user->name;
         $this->email     = $user->email;
@@ -107,7 +107,7 @@ class ManageUsers extends Component
         ];
 
         if ($this->editingId) {
-            User::findOrFail($this->editingId)->update($data);
+            User::manageable()->findOrFail($this->editingId)->update($data);
             session()->flash('success', 'Pengguna berhasil diperbarui.');
         } else {
             $data['password'] = Hash::make('password');
@@ -121,7 +121,7 @@ class ManageUsers extends Component
 
     public function toggleActive(int $id): void
     {
-        $user = User::findOrFail($id);
+        $user = User::manageable()->findOrFail($id);
 
         if ($user->id === auth()->id()) {
             session()->flash('error', 'Tidak dapat menonaktifkan akun Anda sendiri.');
@@ -136,6 +136,7 @@ class ManageUsers extends Component
 
     public function openResetPassword(int $id): void
     {
+        User::manageable()->findOrFail($id);
         $this->resetPasswordUserId = $id;
         $this->newPassword = '';
         $this->newPasswordConfirmation = '';
@@ -153,7 +154,7 @@ class ManageUsers extends Component
             'newPassword.same'     => 'Konfirmasi password tidak cocok.',
         ]);
 
-        User::findOrFail($this->resetPasswordUserId)
+        User::manageable()->findOrFail($this->resetPasswordUserId)
             ->update(['password' => Hash::make($this->newPassword)]);
 
         $this->showPasswordModal = false;
@@ -162,6 +163,7 @@ class ManageUsers extends Component
 
     public function confirmDelete(int $id): void
     {
+        User::manageable()->findOrFail($id);
         if ($id === auth()->id()) {
             session()->flash('error', 'Tidak dapat menghapus akun Anda sendiri.');
             return;
@@ -173,7 +175,7 @@ class ManageUsers extends Component
     public function delete(): void
     {
         try {
-            User::findOrFail($this->deletingId)->delete();
+            User::manageable()->findOrFail($this->deletingId)->delete();
         } catch (\Illuminate\Database\QueryException) {
             // Terkunci foreign key: pengguna sudah tercatat sebagai petugas/peninjau transaksi Tabita.
             $this->showDeleteConfirm = false;

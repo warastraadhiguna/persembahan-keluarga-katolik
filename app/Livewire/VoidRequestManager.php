@@ -63,6 +63,10 @@ class VoidRequestManager extends Component
 
     public function approve(): void
     {
+        if (! auth()->user()?->canApproveTransactions()) {
+            session()->flash('error', 'Akun developer tidak dapat menyetujui atau menolak pembatalan transaksi.');
+            return;
+        }
         $voidRequest = VoidRequest::where('id', $this->approvingId)
             ->where('status', 'pending')
             ->with('transaction')
@@ -121,6 +125,10 @@ class VoidRequestManager extends Component
 
     public function reject(): void
     {
+        if (! auth()->user()?->canApproveTransactions()) {
+            session()->flash('error', 'Akun developer tidak dapat menyetujui atau menolak pembatalan transaksi.');
+            return;
+        }
         $this->validate([
             'rejectNote' => ['required', 'string', 'max:500'],
         ], [

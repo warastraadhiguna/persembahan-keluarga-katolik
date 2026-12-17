@@ -10,6 +10,13 @@ enum Role: string
     case Pimpinan    = 'pimpinan';
     case Sekretariat = 'sekretariat';
 
+    /**
+     * Akun teknis: akses semua menu, tidak tampil di halaman Pengguna, tidak dapat dipilih
+     * dari tampilan (dibuat lewat `php artisan app:developer`). Tetap tercatat di Log Audit
+     * dan tidak boleh menyetujui klaim / pembatalan transaksi.
+     */
+    case Developer   = 'developer';
+
     public function label(): string
     {
         return match($this) {
@@ -18,6 +25,7 @@ enum Role: string
             self::Bendahara   => 'Bendahara',
             self::Pimpinan    => 'Pimpinan Gereja',
             self::Sekretariat => 'Sekretariat',
+            self::Developer   => 'Developer',
         };
     }
 
@@ -57,7 +65,7 @@ enum Role: string
 
     public function canAccess(string $menu): bool
     {
-        if ($this === self::Admin) {
+        if ($this === self::Admin || $this === self::Developer) {
             return true;
         }
 
@@ -70,6 +78,18 @@ enum Role: string
 
     public static function options(): array
     {
-        return array_map(fn($r) => ['value' => $r->value, 'label' => $r->label()], self::cases());
+        return array_map(fn($r) => ['value' => $r->value, 'label' => $r->label()], self::assignable());
+    }
+
+    /** Role yang boleh dipilih lewat halaman Pengguna (tanpa Developer). */
+    public static function assignable(): array
+    {
+        return array_values(array_filter(self::cases(), fn ($r) => $r !== self::Developer));
+    }
+
+    /** Boleh menyetujui/menolak klaim dan pembatalan transaksi (pemisahan fungsi). */
+    public function canApproveTransactions(): bool
+    {
+        return $this !== self::Developer;
     }
 }
