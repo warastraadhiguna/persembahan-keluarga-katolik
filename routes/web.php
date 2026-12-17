@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FamilyMemberController;
 use App\Http\Controllers\FamilyQrController;
+use App\Http\Controllers\TabitaDocumentController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -94,6 +96,48 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('audit', 'audit-log')
         ->middleware('role:audit')
         ->name('audit.log');
+
+    Route::get('keluarga/{family}/anggota', [FamilyMemberController::class, 'index'])
+        ->middleware('role:keluarga')
+        ->name('keluarga.anggota');
+
+    // ===== Tabita (Rukun Kematian) =====
+    Route::prefix('tabita')->name('tabita.')->group(function () {
+        Route::view('peserta', 'tabita.page', ['livewireComponent' => 'tabita.membership-manager', 'title' => 'Peserta Tabita'])
+            ->middleware('role:tabita-peserta')->name('peserta');
+
+        Route::middleware('role:tabita-iuran')->group(function () {
+            Route::view('pembayaran', 'tabita.page', ['livewireComponent' => 'tabita.record-payment', 'title' => 'Penerimaan Iuran Tabita', 'qrScanner' => true])
+                ->name('pembayaran');
+            Route::view('kolektif', 'tabita.page', ['livewireComponent' => 'tabita.collective-payment', 'title' => 'Setoran Kolektif Tabita'])
+                ->name('kolektif');
+            Route::view('riwayat', 'tabita.page', ['livewireComponent' => 'tabita.payment-history', 'title' => 'Riwayat Penerimaan Tabita'])
+                ->name('riwayat');
+            Route::get('kwitansi/{payment}', [TabitaDocumentController::class, 'kwitansi'])->name('kwitansi');
+            Route::get('setoran/{collection}', [TabitaDocumentController::class, 'setoran'])->name('setoran');
+        });
+
+        Route::view('monitoring', 'tabita.page', ['livewireComponent' => 'tabita.payment-monitor', 'title' => 'Monitoring Iuran Tabita'])
+            ->middleware('role:tabita-monitoring')->name('monitoring');
+
+        Route::view('klaim', 'tabita.page', ['livewireComponent' => 'tabita.claim-manager', 'title' => 'Klaim Santunan Tabita'])
+            ->middleware('role:tabita-klaim')->name('klaim');
+
+        Route::view('persetujuan', 'tabita.page', ['livewireComponent' => 'tabita.approvals', 'title' => 'Persetujuan Tabita'])
+            ->middleware('role:tabita-persetujuan')->name('persetujuan');
+
+        Route::view('kas', 'tabita.page', ['livewireComponent' => 'tabita.cash-book', 'title' => 'Kas Tabita'])
+            ->middleware('role:tabita-kas')->name('kas');
+
+        Route::middleware('role:tabita-laporan')->group(function () {
+            Route::view('laporan', 'tabita.page', ['livewireComponent' => 'tabita.tabita-report', 'title' => 'Laporan Tabita'])
+                ->name('laporan');
+            Route::get('laporan/excel', [TabitaDocumentController::class, 'rekapExcel'])->name('laporan.excel');
+        });
+
+        Route::view('kebijakan', 'tabita.page', ['livewireComponent' => 'tabita.policy-manager', 'title' => 'Kebijakan Tabita'])
+            ->middleware('role:tabita-kebijakan')->name('kebijakan');
+    });
 });
 
 require __DIR__.'/auth.php';

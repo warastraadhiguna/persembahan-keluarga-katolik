@@ -162,6 +162,41 @@
                 </div>
             @endif
 
+            {{-- Tabita (Rukun Kematian) --}}
+            @php
+                $tabitaMenus = [
+                    ['tabita-iuran',       'tabita.pembayaran',  'tabita.pembayaran',      'Penerimaan Iuran'],
+                    ['tabita-iuran',       'tabita.kolektif',    'tabita.kolektif',        'Setoran Kolektif'],
+                    ['tabita-iuran',       'tabita.riwayat',     'tabita.riwayat',         'Riwayat Penerimaan'],
+                    ['tabita-monitoring',  'tabita.monitoring',  'tabita.monitoring',      'Monitoring Iuran'],
+                    ['tabita-peserta',     'tabita.peserta',     'tabita.peserta',         'Peserta'],
+                    ['tabita-klaim',       'tabita.klaim',       'tabita.klaim',           'Klaim Santunan'],
+                    ['tabita-persetujuan', 'tabita.persetujuan', 'tabita.persetujuan',     'Persetujuan'],
+                    ['tabita-kas',         'tabita.kas',         'tabita.kas',             'Kas Tabita'],
+                    ['tabita-laporan',     'tabita.laporan',     'tabita.laporan*',        'Laporan Tabita'],
+                    ['tabita-kebijakan',   'tabita.kebijakan',   'tabita.kebijakan',       'Kebijakan'],
+                ];
+                $tabitaVisible = array_filter($tabitaMenus, fn ($m) => Auth::user()?->canAccessMenu($m[0]));
+                $tabitaPending = Auth::user()?->canAccessMenu('tabita-persetujuan')
+                    ? \App\Models\Tabita\Claim::where('status', 'diajukan')->count() + \App\Models\Tabita\Payment::where('batal_status', 'pending')->count()
+                    : 0;
+            @endphp
+            @if (count($tabitaVisible))
+                <div class="pt-4 pb-1">
+                    <p class="px-3 text-xs font-semibold text-primary-200 uppercase tracking-wider">Tabita</p>
+                </div>
+                @foreach ($tabitaVisible as [$menu, $route, $pattern, $label])
+                    <a href="{{ route($route) }}" @if ($route !== 'tabita.pembayaran') wire:navigate @endif
+                        class="flex items-center pl-11 pr-3 py-1.5 rounded-lg text-sm transition-colors
+                            {{ request()->routeIs($pattern) ? 'bg-white/20 text-white font-medium' : 'text-primary-100 hover:bg-white/10 hover:text-white' }}">
+                        <span class="flex-1">{{ $label }}</span>
+                        @if ($route === 'tabita.persetujuan' && $tabitaPending > 0)
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold">{{ $tabitaPending > 9 ? '9+' : $tabitaPending }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            @endif
+
             {{-- Master Data --}}
             @if (Auth::user()?->canAccessMenu('pengguna') || Auth::user()?->canAccessMenu('wilayah-lingkungan') || Auth::user()?->canAccessMenu('role-permission') || Auth::user()?->canAccessMenu('gereja') || Auth::user()?->canAccessMenu('nominal-presets') || Auth::user()?->canAccessMenu('pengaturan-cetak') || Auth::user()?->canAccessMenu('backup'))
                 <div class="pt-4 pb-1">

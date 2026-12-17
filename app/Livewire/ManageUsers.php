@@ -172,7 +172,14 @@ class ManageUsers extends Component
 
     public function delete(): void
     {
-        User::findOrFail($this->deletingId)->delete();
+        try {
+            User::findOrFail($this->deletingId)->delete();
+        } catch (\Illuminate\Database\QueryException) {
+            // Terkunci foreign key: pengguna sudah tercatat sebagai petugas/peninjau transaksi Tabita.
+            $this->showDeleteConfirm = false;
+            session()->flash('error', 'Pengguna ini sudah memiliki riwayat transaksi Tabita sehingga tidak dapat dihapus. Nonaktifkan saja akunnya.');
+            return;
+        }
         $this->showDeleteConfirm = false;
         session()->flash('success', 'Pengguna berhasil dihapus.');
         unset($this->users);

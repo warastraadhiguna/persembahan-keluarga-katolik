@@ -38,6 +38,14 @@ enum Role: string
             'nominal-presets'    => 'Preset Nominal',
             'persetujuan-void'   => 'Persetujuan Pembatalan',
             'pengaturan-cetak'   => 'Pengaturan Cetak',
+            'tabita-peserta'     => 'Tabita: Peserta',
+            'tabita-iuran'       => 'Tabita: Penerimaan Iuran',
+            'tabita-monitoring'  => 'Tabita: Monitoring Iuran',
+            'tabita-klaim'       => 'Tabita: Pengajuan Klaim',
+            'tabita-persetujuan' => 'Tabita: Persetujuan (klaim & pembatalan)',
+            'tabita-kas'         => 'Tabita: Kas & Pencairan',
+            'tabita-laporan'     => 'Tabita: Laporan',
+            'tabita-kebijakan'   => 'Tabita: Kebijakan',
         ];
     }
 

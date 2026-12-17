@@ -318,6 +318,12 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2m0 0h-2m0 0H8m12-4v.01M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 14h2a2 2 0 002-2v-2M8 8h2v2H8V8zm6 0h2v2h-2V8zm-6 6h2v2H8v-2zm6 0h2v2h-2v-2z"/>
                                         </svg>
                                     </a>
+                                    <a href="{{ route('keluarga.anggota', $family) }}" wire:navigate title="Anggota Keluarga"
+                                        class="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        </svg>
+                                    </a>
                                     <a href="{{ route('keluarga.riwayat', $family) }}" wire:navigate title="Riwayat Persembahan"
                                         class="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -691,6 +697,9 @@
                             <p class="text-xs text-red-600 mt-0.5">Peringatan: tindakan ini tidak dapat dibatalkan.</p>
                         </div>
                     </label>
+                    @if ($clearBeforeImport)
+                        @error('importPengurusFile') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                    @endif
 
                     <div class="flex gap-2 pt-1">
                         <button type="button" wire:click="$set('importPengurusStep', 1)"

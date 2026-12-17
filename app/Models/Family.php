@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 #[Fillable([
     'kode_keluarga', 'qr_token', 'nama_kepala_keluarga', 'no_kk',
-    'status_ekonomi', 'jml_anggota', 'status_rumah', 'no_hp', 'lingkungan_id',
+    'status_ekonomi', 'jml_anggota', 'status_rumah', 'no_hp', 'alamat', 'lingkungan_id',
     'is_active',
 ])]
 class Family extends Model
@@ -106,6 +107,16 @@ class Family extends Model
     public function lingkungan(): BelongsTo
     {
         return $this->belongsTo(Lingkungan::class);
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(FamilyMember::class)->orderBy('id');
+    }
+
+    public function tabitaMembership(): HasOne
+    {
+        return $this->hasOne(\App\Models\Tabita\Membership::class);
     }
 
     /** No. KK ter-masking, hanya 4 digit terakhir tampil */

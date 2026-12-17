@@ -431,7 +431,14 @@ class ManageFamilies extends Component
         $reader->setReadDataOnly(true);
         $spreadsheet = $reader->load($filePath);
 
+        if ($this->clearBeforeImport && DB::table('tabita_memberships')->exists()) {
+            $this->addError('importPengurusFile', 'Opsi "hapus data lama" tidak dapat dipakai karena sudah ada peserta Tabita yang terhubung ke data keluarga. Impor tanpa menghapus data lama.');
+
+            return;
+        }
+
         if ($this->clearBeforeImport) {
+            DB::table('family_members')->delete();
             DB::table('transactions')->delete();
             DB::table('families')->delete();
         }
