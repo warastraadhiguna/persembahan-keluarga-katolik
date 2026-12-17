@@ -14,7 +14,8 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
+# /public/build ikut di-commit: hosting tidak punya Node.js untuk menjalankan "npm run build".
+# Jalankan "npm run build" sebelum commit bila mengubah tampilan (Blade/CSS/JS).
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
