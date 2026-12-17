@@ -59,12 +59,11 @@
                 Dashboard
             </x-sidebar-link>
 
-            {{-- Manajemen --}}
-            <div class="pt-4 pb-1">
-                <p class="px-3 text-xs font-semibold text-primary-200 uppercase tracking-wider">Manajemen</p>
-            </div>
-
+            {{-- Data bersama --}}
             @if (Auth::user()?->canAccessMenu('keluarga'))
+                <div class="pt-4 pb-1">
+                    <p class="px-3 text-xs font-semibold text-primary-200 uppercase tracking-wider">Data Umat</p>
+                </div>
                 <x-sidebar-link href="{{ route('keluarga') }}" :active="request()->routeIs('keluarga*')" wire:navigate>
                     <x-slot name="icon">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,129 +75,99 @@
                 </x-sidebar-link>
             @endif
 
-            @if (Auth::user()?->canAccessMenu('persembahan'))
-                <x-sidebar-link href="{{ route('persembahan') }}" :active="request()->routeIs('persembahan*')">
+            @php
+                $u = Auth::user();
+
+                // Program 1: Persembahan Keluarga
+                $pkPersembahan = $u?->canAccessMenu('persembahan');
+                $pkVoid        = $u?->canAccessMenu('persetujuan-void');
+                $pkLaporan     = $u?->canAccessMenu('laporan');
+                $pkPending     = $pkVoid ? \App\Models\VoidRequest::where('status', 'pending')->count() : 0;
+                $pkActive      = request()->routeIs('persembahan*', 'void-requests', 'laporan.*');
+
+                // Program 2: Tabita
+                $tabitaGroups = [
+                    'Iuran' => [
+                        ['tabita-iuran',      'tabita.pembayaran', 'tabita.pembayaran', 'Penerimaan Iuran', false],
+                        ['tabita-iuran',      'tabita.kolektif',   'tabita.kolektif',   'Setoran Kolektif', true],
+                        ['tabita-iuran',      'tabita.riwayat',    'tabita.riwayat',    'Riwayat Penerimaan', true],
+                        ['tabita-monitoring', 'tabita.monitoring', 'tabita.monitoring', 'Monitoring Iuran', true],
+                    ],
+                    'Peserta & Klaim' => [
+                        ['tabita-peserta',     'tabita.peserta',     'tabita.peserta',     'Peserta', true],
+                        ['tabita-klaim',       'tabita.klaim',       'tabita.klaim',       'Klaim Santunan', true],
+                        ['tabita-persetujuan', 'tabita.persetujuan', 'tabita.persetujuan', 'Persetujuan', true],
+                    ],
+                    'Keuangan' => [
+                        ['tabita-kas',     'tabita.kas',     'tabita.kas',      'Kas Tabita', true],
+                        ['tabita-laporan', 'tabita.laporan', 'tabita.laporan*', 'Laporan Tabita', true],
+                    ],
+                    'Pengaturan' => [
+                        ['tabita-kebijakan', 'tabita.kebijakan', 'tabita.kebijakan', 'Kebijakan', true],
+                    ],
+                ];
+                $tabitaGroups = array_filter(array_map(
+                    fn ($items) => array_values(array_filter($items, fn ($m) => $u?->canAccessMenu($m[0]))),
+                    $tabitaGroups
+                ));
+                $tabitaPending = $u?->canAccessMenu('tabita-persetujuan')
+                    ? \App\Models\Tabita\Claim::where('status', 'diajukan')->count() + \App\Models\Tabita\Payment::where('batal_status', 'pending')->count()
+                    : 0;
+            @endphp
+
+            @if ($pkPersembahan || $pkVoid || $pkLaporan || count($tabitaGroups))
+                <div class="pt-4 pb-1">
+                    <p class="px-3 text-xs font-semibold text-primary-200 uppercase tracking-wider">Program</p>
+                </div>
+            @endif
+
+            {{-- Program: Persembahan Keluarga --}}
+            @if ($pkPersembahan || $pkVoid || $pkLaporan)
+                <x-sidebar-group key="persembahan" title="Persembahan Keluarga" subtitle="Persembahan bulanan" :active="$pkActive" :badge="$pkPending">
                     <x-slot name="icon">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
                     </x-slot>
-                    Persembahan
-                </x-sidebar-link>
+
+                    @if ($pkPersembahan)
+                        <x-sidebar-sublink href="{{ route('persembahan') }}" :active="request()->routeIs('persembahan*')" :navigate="false">Pencatatan Persembahan</x-sidebar-sublink>
+                    @endif
+                    @if ($pkVoid)
+                        <x-sidebar-sublink href="{{ route('void-requests') }}" :active="request()->routeIs('void-requests')" :badge="$pkPending">Persetujuan Pembatalan</x-sidebar-sublink>
+                    @endif
+                    @if ($pkLaporan)
+                        <p class="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-primary-300">Laporan</p>
+                        <x-sidebar-sublink href="{{ route('laporan.bulanan') }}" :active="request()->routeIs('laporan.bulanan*')">Rekap Bulanan</x-sidebar-sublink>
+                        <x-sidebar-sublink href="{{ route('laporan.tahunan') }}" :active="request()->routeIs('laporan.tahunan*')">Rekap Tahunan</x-sidebar-sublink>
+                        <x-sidebar-sublink href="{{ route('laporan.keluarga') }}" :active="request()->routeIs('laporan.keluarga*')">Riwayat Keluarga</x-sidebar-sublink>
+                    @endif
+                </x-sidebar-group>
             @endif
 
-            @if (Auth::user()?->canAccessMenu('persetujuan-void'))
-                @php $pendingCount = \App\Models\VoidRequest::where('status', 'pending')->count(); @endphp
-                <x-sidebar-link href="{{ route('void-requests') }}" wire:navigate :active="request()->routeIs('void-requests')">
+            {{-- Program: Tabita (Rukun Kematian) --}}
+            @if (count($tabitaGroups))
+                <x-sidebar-group key="tabita" title="Tabita" subtitle="Rukun kematian" :active="request()->routeIs('tabita.*')" :badge="$tabitaPending">
                     <x-slot name="icon">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                         </svg>
                     </x-slot>
-                    Persetujuan Pembatalan
-                    @if ($pendingCount > 0)
-                        <span class="ml-auto inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold">
-                            {{ $pendingCount > 9 ? '9+' : $pendingCount }}
-                        </span>
-                    @endif
-                </x-sidebar-link>
-            @endif
 
-            @php
-                $hasLaporan = Auth::user()?->canAccessMenu('laporan');
-                $hasAudit   = Auth::user()?->canAccessMenu('audit');
-                $laporanActive = request()->routeIs('laporan*') || request()->routeIs('audit*');
-            @endphp
-            @if ($hasLaporan || $hasAudit)
-                <div x-data="{ open: {{ $laporanActive ? 'true' : 'false' }} }">
-                    {{-- Parent toggle --}}
-                    <button @click="open = !open"
-                        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
-                            {{ $laporanActive ? 'bg-white/20 text-white' : 'text-primary-100 hover:bg-white/10 hover:text-white' }}">
-                        <span class="shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                            </svg>
-                        </span>
-                        <span class="flex-1 text-left">Laporan</span>
-                        <svg class="w-4 h-4 shrink-0 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
-                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
-                    </button>
-
-                    {{-- Children --}}
-                    <div x-show="open" x-transition:enter="transition-all duration-200 ease-out"
-                        x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
-                        class="mt-0.5 space-y-0.5">
-                        @if ($hasLaporan)
-                            <a href="{{ route('laporan.bulanan') }}" wire:navigate
-                                class="flex items-center pl-11 pr-3 py-1.5 rounded-lg text-xs transition-colors
-                                    {{ request()->routeIs('laporan.bulanan*') ? 'bg-white/20 text-white font-medium' : 'text-primary-200 hover:bg-white/10 hover:text-white' }}">
-                                Rekap Bulanan
-                            </a>
-                            <a href="{{ route('laporan.tahunan') }}" wire:navigate
-                                class="flex items-center pl-11 pr-3 py-1.5 rounded-lg text-xs transition-colors
-                                    {{ request()->routeIs('laporan.tahunan*') ? 'bg-white/20 text-white font-medium' : 'text-primary-200 hover:bg-white/10 hover:text-white' }}">
-                                Rekap Tahunan
-                            </a>
-                            <a href="{{ route('laporan.keluarga') }}" wire:navigate
-                                class="flex items-center pl-11 pr-3 py-1.5 rounded-lg text-xs transition-colors
-                                    {{ request()->routeIs('laporan.keluarga*') ? 'bg-white/20 text-white font-medium' : 'text-primary-200 hover:bg-white/10 hover:text-white' }}">
-                                Riwayat Keluarga
-                            </a>
-                        @endif
-                        @if ($hasAudit)
-                            <a href="{{ route('audit.log') }}" wire:navigate
-                                class="flex items-center pl-11 pr-3 py-1.5 rounded-lg text-xs transition-colors
-                                    {{ request()->routeIs('audit*') ? 'bg-white/20 text-white font-medium' : 'text-primary-200 hover:bg-white/10 hover:text-white' }}">
-                                Log Audit
-                            </a>
-                        @endif
-                    </div>
-                </div>
-            @endif
-
-            {{-- Tabita (Rukun Kematian) --}}
-            @php
-                $tabitaMenus = [
-                    ['tabita-iuran',       'tabita.pembayaran',  'tabita.pembayaran',      'Penerimaan Iuran'],
-                    ['tabita-iuran',       'tabita.kolektif',    'tabita.kolektif',        'Setoran Kolektif'],
-                    ['tabita-iuran',       'tabita.riwayat',     'tabita.riwayat',         'Riwayat Penerimaan'],
-                    ['tabita-monitoring',  'tabita.monitoring',  'tabita.monitoring',      'Monitoring Iuran'],
-                    ['tabita-peserta',     'tabita.peserta',     'tabita.peserta',         'Peserta'],
-                    ['tabita-klaim',       'tabita.klaim',       'tabita.klaim',           'Klaim Santunan'],
-                    ['tabita-persetujuan', 'tabita.persetujuan', 'tabita.persetujuan',     'Persetujuan'],
-                    ['tabita-kas',         'tabita.kas',         'tabita.kas',             'Kas Tabita'],
-                    ['tabita-laporan',     'tabita.laporan',     'tabita.laporan*',        'Laporan Tabita'],
-                    ['tabita-kebijakan',   'tabita.kebijakan',   'tabita.kebijakan',       'Kebijakan'],
-                ];
-                $tabitaVisible = array_filter($tabitaMenus, fn ($m) => Auth::user()?->canAccessMenu($m[0]));
-                $tabitaPending = Auth::user()?->canAccessMenu('tabita-persetujuan')
-                    ? \App\Models\Tabita\Claim::where('status', 'diajukan')->count() + \App\Models\Tabita\Payment::where('batal_status', 'pending')->count()
-                    : 0;
-            @endphp
-            @if (count($tabitaVisible))
-                <div class="pt-4 pb-1">
-                    <p class="px-3 text-xs font-semibold text-primary-200 uppercase tracking-wider">Tabita</p>
-                </div>
-                @foreach ($tabitaVisible as [$menu, $route, $pattern, $label])
-                    <a href="{{ route($route) }}" @if ($route !== 'tabita.pembayaran') wire:navigate @endif
-                        class="flex items-center pl-11 pr-3 py-1.5 rounded-lg text-sm transition-colors
-                            {{ request()->routeIs($pattern) ? 'bg-white/20 text-white font-medium' : 'text-primary-100 hover:bg-white/10 hover:text-white' }}">
-                        <span class="flex-1">{{ $label }}</span>
-                        @if ($route === 'tabita.persetujuan' && $tabitaPending > 0)
-                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-orange-500 text-white text-xs font-bold">{{ $tabitaPending > 9 ? '9+' : $tabitaPending }}</span>
-                        @endif
-                    </a>
-                @endforeach
+                    @foreach ($tabitaGroups as $groupLabel => $items)
+                        <p class="px-3 {{ $loop->first ? 'pt-1' : 'pt-2' }} text-[11px] font-semibold uppercase tracking-wider text-primary-300">{{ $groupLabel }}</p>
+                        @foreach ($items as [$menu, $route, $pattern, $label, $navigate])
+                            <x-sidebar-sublink href="{{ route($route) }}" :active="request()->routeIs($pattern)" :navigate="$navigate"
+                                :badge="$route === 'tabita.persetujuan' ? $tabitaPending : 0">{{ $label }}</x-sidebar-sublink>
+                        @endforeach
+                    @endforeach
+                </x-sidebar-group>
             @endif
 
             {{-- Master Data --}}
-            @if (Auth::user()?->canAccessMenu('pengguna') || Auth::user()?->canAccessMenu('wilayah-lingkungan') || Auth::user()?->canAccessMenu('role-permission') || Auth::user()?->canAccessMenu('gereja') || Auth::user()?->canAccessMenu('nominal-presets') || Auth::user()?->canAccessMenu('pengaturan-cetak') || Auth::user()?->canAccessMenu('backup'))
+            @if (Auth::user()?->canAccessMenu('pengguna') || Auth::user()?->canAccessMenu('wilayah-lingkungan') || Auth::user()?->canAccessMenu('role-permission') || Auth::user()?->canAccessMenu('gereja') || Auth::user()?->canAccessMenu('nominal-presets') || Auth::user()?->canAccessMenu('pengaturan-cetak') || Auth::user()?->canAccessMenu('backup') || Auth::user()?->canAccessMenu('audit'))
                 <div class="pt-4 pb-1">
                     <p class="px-3 text-xs font-semibold text-primary-200 uppercase tracking-wider">Master Data</p>
                 </div>
@@ -273,6 +242,18 @@
                             </svg>
                         </x-slot>
                         Hak Akses Role
+                    </x-sidebar-link>
+                @endif
+
+                @if (Auth::user()?->canAccessMenu('audit'))
+                    <x-sidebar-link href="{{ route('audit.log') }}" wire:navigate :active="request()->routeIs('audit*')">
+                        <x-slot name="icon">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                            </svg>
+                        </x-slot>
+                        Log Audit
                     </x-sidebar-link>
                 @endif
 
