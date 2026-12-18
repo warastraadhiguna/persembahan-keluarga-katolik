@@ -134,7 +134,34 @@ class PolicyManager extends Component
         ];
 
         if ($this->editingId) {
-            $p   = Policy::findOrFail($this->editingId);
+            $p = Policy::findOrFail($this->editingId);
+
+            if ($p->isLocked()) {
+                $current = [
+                    'status'        => $p->status,
+                    'berlaku_mulai' => $p->berlaku_mulai->toDateString(),
+                    'basis'         => $p->basis,
+                    'tarif_reguler' => (float) $p->tarif_reguler,
+                    'tarif_klmtd'   => (float) $p->tarif_klmtd,
+                ];
+                $incoming = [
+                    'status'        => $data['status'],
+                    'berlaku_mulai' => \Carbon\Carbon::parse($data['berlaku_mulai'])->toDateString(),
+                    'basis'         => $data['basis'],
+                    'tarif_reguler' => (float) $data['tarif_reguler'],
+                    'tarif_klmtd'   => (float) $data['tarif_klmtd'],
+                ];
+                $changed = array_keys(array_diff_assoc($incoming, $current));
+
+                if ($changed) {
+                    foreach ($changed as $field) {
+                        $this->addError($field, 'Terkunci: kebijakan ini sudah berlaku. Buat kebijakan baru (tombol "Salin jadi draf") dengan tanggal berlaku baru.');
+                    }
+
+                    return;
+                }
+            }
+
             $old = $p->only(array_keys($data));
             $p->update($data);
             AuditLogger::log('tabita.policy.updated', $p, "Mengubah kebijakan Tabita {$p->nama}", $old, $data);
@@ -146,6 +173,12 @@ class PolicyManager extends Component
         $this->showForm = false;
         unset($this->policies);
         session()->flash('success', 'Kebijakan disimpan.' . ($data['status'] === 'berlaku' ? ' Kebijakan ini dipakai untuk iuran mulai ' . \Carbon\Carbon::parse($data['berlaku_mulai'])->format('d/m/Y') . '.' : ''));
+    }
+
+    #[Computed]
+    public function editingLocked(): bool
+    {
+        return $this->editingId ? (bool) Policy::find($this->editingId)?->isLocked() : false;
     }
 
     #[Computed]

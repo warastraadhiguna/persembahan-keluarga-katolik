@@ -17,8 +17,8 @@
         td.num, th.num { text-align: right; }
         .strike td { color: #999; text-decoration: line-through; }
         .sign { display: flex; justify-content: space-between; margin-top: 36px; font-size: 13px; }
-        .sign div { width: 45%; text-align: center; }
-        .sign .line { margin-top: 56px; border-top: 1px solid #111; padding-top: 4px; }
+        .sign > div { width: 45%; text-align: center; }
+        .sign .line { width: 70%; margin: 56px auto 0; border-top: 1px solid #111; padding-top: 4px; }
         .actions { max-width: 800px; margin: 12px auto 0; text-align: right; }
         @media print { body { background: #fff; padding: 0; } .sheet { border: 0; } .actions { display: none; } }
     </style>

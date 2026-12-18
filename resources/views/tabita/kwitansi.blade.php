@@ -20,8 +20,8 @@
         .total { font-size: 16px; font-weight: bold; text-align: right; margin-top: 10px; }
         .void { color: #b91c1c; font-weight: bold; font-size: 16px; border: 2px solid #b91c1c; padding: 6px; text-align: center; margin-bottom: 12px; }
         .sign { display: flex; justify-content: space-between; margin-top: 36px; font-size: 13px; }
-        .sign div { width: 45%; text-align: center; }
-        .sign .line { margin-top: 56px; border-top: 1px solid #111; padding-top: 4px; }
+        .sign > div { width: 45%; text-align: center; }
+        .sign .line { width: 70%; margin: 56px auto 0; border-top: 1px solid #111; padding-top: 4px; }
         .actions { max-width: 640px; margin: 12px auto 0; text-align: right; }
         .actions button { padding: 8px 16px; font-size: 14px; cursor: pointer; }
         @media print { body { background: #fff; padding: 0; } .sheet { border: 0; } .actions { display: none; } }

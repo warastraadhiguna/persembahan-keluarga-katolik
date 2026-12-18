@@ -31,6 +31,24 @@ class Policy extends Model
         ];
     }
 
+    /** Field yang tidak boleh diubah lagi setelah kebijakan terkunci. */
+    public const LOCKED_FIELDS = ['status', 'berlaku_mulai', 'basis', 'tarif_reguler', 'tarif_klmtd'];
+
+    /**
+     * Kebijakan "berlaku" yang sudah mulai berjalan atau sudah dipakai pembayaran dikunci:
+     * status, tanggal mulai, basis, dan tarif tidak boleh diubah, supaya iuran tidak
+     * tiba-tiba kehilangan tarif. Perubahan tarif harus lewat kebijakan baru bertanggal berlaku baru.
+     */
+    public function isLocked(): bool
+    {
+        if ($this->status !== 'berlaku') {
+            return false;
+        }
+
+        return $this->berlaku_mulai->lte(now()->startOfDay())
+            || PaymentPeriod::where('tabita_policy_id', $this->id)->exists();
+    }
+
     public function isPerIndividu(): bool
     {
         return $this->basis === 'individu';

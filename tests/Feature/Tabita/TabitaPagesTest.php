@@ -184,4 +184,39 @@ class TabitaPagesTest extends TestCase
             ->assertSee('1.600 orang reguler');
         $this->assertSame('draf', Policy::where('nama', 'Usulan per orang')->value('status'));
     }
+
+    public function test_berlaku_policy_is_locked_but_open_fields_stay_editable(): void
+    {
+        $this->actingAs($this->makeUser('admin'));
+        $lama = Policy::where('status', 'berlaku')->firstOrFail();
+        $this->assertTrue($lama->isLocked());
+
+        // Status, tanggal mulai, dan tarif tidak bisa diubah.
+        Livewire::test(PolicyManager::class)
+            ->call('edit', $lama->id)->assertSee('Kebijakan ini terkunci')
+            ->set('status', 'draf')->set('tarif_reguler', '20000')
+            ->call('save')->assertHasErrors(['status', 'tarif_reguler']);
+        Livewire::test(PolicyManager::class)
+            ->call('edit', $lama->id)->set('berlaku_mulai', '2027-01-01')
+            ->call('save')->assertHasErrors(['berlaku_mulai']);
+
+        $lama->refresh();
+        $this->assertSame('berlaku', $lama->status);
+        $this->assertSame('2000-01-01', $lama->berlaku_mulai->toDateString());
+        $this->assertEquals(10000, (float) $lama->tarif_reguler);
+
+        // Keputusan rapat (masa tunggu, batas tunggakan) tetap bisa diisi.
+        Livewire::test(PolicyManager::class)
+            ->call('edit', $lama->id)->set('masa_tunggu_bulan', '6')->set('maks_tunggakan_bulan', '3')
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame(6, $lama->fresh()->masa_tunggu_bulan);
+
+        // Draf dan kebijakan berlaku yang belum mulai (tanpa pembayaran) masih bebas diubah.
+        $baru = Policy::create(['nama' => 'Skema 2027', 'basis' => 'kk', 'tarif_reguler' => 15000, 'tarif_klmtd' => 7500, 'berlaku_mulai' => '2027-01-01', 'status' => 'berlaku']);
+        $this->assertFalse($baru->isLocked());
+        Livewire::test(PolicyManager::class)
+            ->call('edit', $baru->id)->set('status', 'draf')->set('tarif_reguler', '12000')
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame('draf', $baru->fresh()->status);
+    }
 }

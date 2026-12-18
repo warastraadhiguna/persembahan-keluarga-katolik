@@ -21,7 +21,7 @@
                         <p class="font-semibold text-gray-800">{{ $p->nama }}</p>
                         <p class="text-xs text-gray-500">Berlaku mulai {{ $p->berlaku_mulai->format('d/m/Y') }} &bull; dipakai {{ $this->usage[$p->id] ?? 0 }} periode iuran</p>
                     </div>
-                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $p->status === 'berlaku' ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-600' }}">{{ $p->status === 'berlaku' ? 'Berlaku' : 'Draf' }}</span>
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $p->status === 'berlaku' ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-600' }}">{{ $p->status === 'berlaku' ? 'Berlaku' : 'Draf' }}@if ($p->isLocked()) &#128274;@endif</span>
                 </div>
                 <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1">
                     <dt class="text-gray-500">Basis</dt><dd>{{ $p->basisLabel() }}</dd>
