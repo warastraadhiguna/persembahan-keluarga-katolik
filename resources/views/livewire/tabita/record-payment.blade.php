@@ -116,8 +116,11 @@
                             <button type="button" wire:click="setJumlah({{ $s['tunggakan_bulan'] }})" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50">Lunasi tunggakan ({{ $s['tunggakan_bulan'] }})</button>
                         @endif
                     </div>
-                    <input id="rp-n" wire:model.live.debounce.400ms="jumlahBulan" type="number" min="1" max="120" class="w-28 rounded-lg border-gray-300 text-sm">
-                    <p class="mt-1 text-xs text-gray-500">Tunggakan paling lama dilunasi lebih dulu.</p>
+                    <div class="flex items-center gap-2">
+                        <input id="rp-n" wire:model.live.debounce.400ms="jumlahBulan" type="number" min="1" max="120" class="w-24 rounded-lg border-gray-300 text-sm">
+                        <span class="text-gray-700">bulan</span>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Bulan diisi otomatis, mulai dari tunggakan paling lama. Bila tidak ada tunggakan, dihitung sebagai bayar di muka.</p>
                     @error('jumlahBulan') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
 
