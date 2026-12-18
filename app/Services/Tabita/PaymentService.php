@@ -40,10 +40,8 @@ class PaymentService
             $nominal = $calc->dueFor($m, $ym);
             $policy  = $calc->policyForYm($ym);
 
-            if ($nominal === null) {
-                $error ??= 'Belum ada kebijakan Tabita yang berlaku untuk ' . Format::ymLabel($ym, false) . '.';
-            } elseif ($nominal <= 0) {
-                $error ??= 'Iuran ' . Format::ymLabel($ym, false) . ' bernilai Rp0 (belum ada peserta individu terdaftar untuk bulan tersebut).';
+            if ($nominal === null || $nominal <= 0) {
+                $error ??= $calc->dueProblem($m, $ym);
             } else {
                 $total += $nominal;
             }
@@ -193,7 +191,7 @@ class PaymentService
                 }
                 $nominal = $calc->dueFor($m, $ym);
                 if ($nominal === null || $nominal <= 0) {
-                    throw new TabitaException('Iuran ' . Format::ymLabel($ym, false) . ' tidak dapat dihitung (periksa kebijakan / peserta individu).');
+                    throw new TabitaException('Data lama belum bisa dicatat. ' . $calc->dueProblem($m, $ym));
                 }
                 $rows[] = ['ym' => $ym, 'label' => Format::ymLabel($ym), 'nominal' => $nominal, 'policy_id' => $calc->policyForYm($ym)?->id];
                 $total += $nominal;

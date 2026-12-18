@@ -78,6 +78,41 @@ class DuesCalculator
         return $ym >= $this->startYm($m) && ($end === null || $ym <= $end);
     }
 
+    /**
+     * Penjelasan mengapa iuran satu bulan tidak dapat dihitung (null bila tidak ada masalah),
+     * supaya petugas langsung tahu apa yang harus dibetulkan.
+     */
+    public function dueProblem(Membership $m, int $ym): ?string
+    {
+        $bulan  = Format::ymLabel($ym, false);
+        $policy = $this->policyForYm($ym);
+
+        if (! $policy) {
+            [$t, $b] = Format::fromYm($ym);
+            $paling  = $this->policies->sortBy('berlaku_mulai')->first();
+
+            return "Belum ada kebijakan Tabita berstatus Berlaku yang mencakup {$bulan}. "
+                . ($paling
+                    ? "Kebijakan Berlaku paling awal (\"{$paling->nama}\") baru mulai {$paling->berlaku_mulai->format('d/m/Y')}. "
+                    : 'Saat ini tidak ada kebijakan berstatus Berlaku (mungkin masih Draf). ')
+                . 'Buka Tabita → Kebijakan dan pastikan ada kebijakan Berlaku dengan tanggal mulai paling lambat ' . Carbon::create($t, $b, 1)->format('d/m/Y') . '.';
+        }
+
+        $due = $this->dueFor($m, $ym);
+        if ($due !== null && $due > 0) {
+            return null;
+        }
+
+        if ($policy->tarifFor($m->kategori) <= 0) {
+            $kategori = $m->kategori === 'klmtd' ? 'KLMTD' : 'reguler';
+
+            return "Tarif {$kategori} pada kebijakan \"{$policy->nama}\" masih Rp0. Isi tarifnya di Tabita → Kebijakan.";
+        }
+
+        return "Kebijakan \"{$policy->nama}\" berbasis per orang, tetapi belum ada anggota keluarga yang tercatat sebagai peserta pada {$bulan}. "
+            . 'Centang anggota peserta di form Peserta Tabita (tanggal mulai pesertanya paling lambat bulan tersebut).';
+    }
+
     /** Iuran satu bulan; null bila tidak ada kebijakan berlaku untuk bulan itu. */
     public function dueFor(Membership $m, int $ym): ?float
     {

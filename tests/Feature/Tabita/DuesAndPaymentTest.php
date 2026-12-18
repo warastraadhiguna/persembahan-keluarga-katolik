@@ -220,4 +220,32 @@ class DuesAndPaymentTest extends TestCase
         $this->assertSame('TBT-2026-00001', $svc->record($m, 1, $this->payData(), $user)->nomor);
         $this->assertSame('TBT-2026-00002', $svc->record($m, 1, $this->payData(), $user)->nomor);
     }
+    public function test_problem_messages_explain_why_dues_cannot_be_computed(): void
+    {
+        $user = $this->makeUser();
+        $m    = $this->makeMembership('2026-01-01');
+
+        // Kebijakan berlaku baru mulai Desember 2026 -> Januari 2026 tidak tercakup.
+        Policy::query()->update(['berlaku_mulai' => '2026-12-01']);
+        try {
+            (new PaymentService())->recordMigration($this->fresh($m), Format::ym(2026, 11), $user);
+            $this->fail('Seharusnya gagal');
+        } catch (TabitaException $e) {
+            $this->assertStringContainsString('mencakup Januari 2026', $e->getMessage());
+            $this->assertStringContainsString('baru mulai 01/12/2026', $e->getMessage());
+        }
+        $this->assertSame(0, PaymentPeriod::count());
+
+        // Semua kebijakan masih draf.
+        Policy::query()->update(['status' => 'draf', 'berlaku_mulai' => '2000-01-01']);
+        $this->assertStringContainsString('masih Draf', (new PaymentService())->preview($this->fresh($m), 1)['error']);
+
+        // Tarif nol.
+        Policy::query()->update(['status' => 'berlaku', 'tarif_reguler' => 0]);
+        $this->assertStringContainsString('Tarif reguler', (new PaymentService())->preview($this->fresh($m), 1)['error']);
+
+        // Per orang tanpa peserta individu.
+        Policy::query()->update(['tarif_reguler' => 10000, 'basis' => 'individu']);
+        $this->assertStringContainsString('berbasis per orang', (new PaymentService())->preview($this->fresh($m), 1)['error']);
+    }
 }
